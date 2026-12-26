@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <!-- iOS PWA Meta Etiketleri -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="KelimeOyunu" />
+  <meta name="theme-color" content="#F7F9FC" />
+  <title>KelimeOyunu — EN/TR Test</title>
+
+  <style>
+    :root {
+      --bg: #F7F9FC;
+      --surface: #FFFFFF;
+      --surface-soft: #EEF3F8;
+      --text: #1F2937;
+      --text-muted: #6B7280;
+      --border: #E2E8F0;
+
+      --green: #58CC02;
+      --green-dark: #46A302;
+      --green-bg: #D7FFB8;
+      --green-text: #2F7D00;
+
+      --blue: #1CB0F6;
+      --blue-dark: #1899D6;
+      --blue-soft: #E0F5FF;
+
+      --red: #FF4B4B;
+      --red-dark: #EA2B2B;
+      --red-bg: #FFDFE0;
+      --red-text: #C61C1C;
+
+      --amber: #FFC800;
+      --amber-dark: #E0A800;
+      --amber-soft: #FFF6CC;
+
+      --radius: 22px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overscroll-behavior: none;
+      overflow-x: hidden;
+    }
+
+    .app {
+      min-height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: calc(14px + var(--safe-top)) 16px calc(92px + var(--safe-bottom));
+      gap: 16px;
+    }
+
+    /* Üst Oyun İstatistik Çubuğu */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: 0 2px 0 var(--border);
+    }
+
+    .stat-pill.correct { color: var(--green-dark); border-color: #C7EEAA; background: #F2FFE8; box-shadow: 0 2px 0 #C7EEAA; }
+    .stat-pill.streak  { color: #B87B00; border-color: #FFE380; background: var(--amber-soft); box-shadow: 0 2px 0 #FFE380; }
+    .stat-pill.total   { color: var(--blue-dark); border-color: #BAE6FD; background: var(--blue-soft); box-shadow: 0 2px 0 #BAE6FD; }
+
+    /* Sekme Görünümleri */
+    .view {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: popIn 0.2s ease;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Yön Seçici (3D Segment Butonlar) */
+    .mode-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mode-btn {
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 10px 6px;
+      border-radius: 14px;
+      box-shadow: 0 3px 0 var(--border);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+      color: var(--blue-dark);
+      box-shadow: 0 3px 0 var(--blue-dark);
+    }
+
+    .mode-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--border);
+    }
+
+    .mode-btn.active:active {
+      box-shadow: 0 1px 0 var(--blue-dark);
+    }
+
+    /* Beyaz Kart */
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 6px 0 rgba(203, 213, 225, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Soru Kartı */
+    .question-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .prompt-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      background: var(--blue-soft);
+      color: var(--blue-dark);
+    }
+
+    .prompt-badge.tr-prompt {
+      background: var(--amber-soft);
+      color: #A66E00;
+    }
+
+    .speaker-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--blue);
+      box-shadow: 0 3px 0 var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .speaker-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--border);
+    }
+
+    .target-word {
+      font-size: clamp(28px, 8vw, 38px);
+      font-weight: 800;
+      text-align: center;
+      padding: 18px 8px;
+      color: var(--text);
+      word-break: break-word;
+      line-height: 1.2;
+    }
+
+    /* Metin Giriş Alanları */
+    .game-input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .game-input:focus {
+      border-color: var(--blue);
+      background: #FFFFFF;
+    }
+
+    .game-input.correct-state {
+      border-color: var(--green);
+      background: #F4FFE9;
+      color: var(--green-text);
+    }
+
+    .game-input.wrong-state {
+      border-color: var(--red);
+      background: #FFF1F1;
+      color: var(--red-text);
+    }
+
+    /* 3D Oyun Butonları */
+    .btn-3d {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 18px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+
+    .btn-3d:active {
+      transform: translateY(4px);
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 var(--green-dark);
+    }
+    .btn-green:active { box-shadow: 0 0 0 var(--green-dark); }
+
+    .btn-blue {
+      background: var(--blue);
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 var(--blue-dark);
+    }
+    .btn-blue:active { box-shadow: 0 0 0 var(--blue-dark); }
+
+    .btn-soft {
+      background: var(--surface);
+      color: var(--text);
+      border: 2px solid var(--border);
+      box-shadow: 0 4px 0 var(--border);
+      text-transform: none;
+    }
+    .btn-soft:active { box-shadow: 0 0 0 var(--border); }
+
+    .btn-red {
+      background: var(--red);
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 var(--red-dark);
+    }
+    .btn-red:active { box-shadow: 0 0 0 var(--red-dark); }
+
+    /* Geri Bildirim Kutusu */
+    .feedback-box {
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      line-height: 1.35;
+      animation: popIn 0.18s ease;
+    }
+
+    .feedback-box.show {
+      display: flex;
+    }
+
+    .feedback-box.correct {
+      background: var(--green-bg);
+      color: var(--green-text);
+      border: 2px solid #9BE564;
+    }
+
+    .feedback-box.wrong {
+      background: var(--red-bg);
+      color: var(--red-text);
+      border: 2px solid #FFA3A3;
+    }
+
+    .feedback-icon {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+    }
+
+    .feedback-text strong {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 2px;
+    }
+
+    /* Boş Ekran */
+    .empty-card {
+      text-align: center;
+      padding: 36px 20px;
+      align-items: center;
+    }
+
+    .empty-card h2 {
+      margin: 6px 0 4px;
+      font-size: 20px;
+    }
+
+    .empty-card p {
+      margin: 0 0 12px;
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    /* Kelime Ekle Formu */
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Kelime Listesi */
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .list-header h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .search-input {
+      font-size: 15px;
+      padding: 11px 14px;
+      font-weight: 600;
+    }
+
+    .word-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .word-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .word-pair {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .word-en {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .word-tr {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      word-break: break-word;
+      margin-top: 2px;
+    }
+
+    .del-btn {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      border-radius: 12px;
+      border: 2px solid #FFC4C4;
+      background: #FFF1F1;
+      color: var(--red);
+      box-shadow: 0 3px 0 #FFC4C4;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .del-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #FFC4C4;
+    }
+
+    .backup-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Alt Navigasyon (Chunky Bottom Tab Bar) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 2px solid var(--border);
+      padding: 10px 16px calc(10px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      z-index: 30;
+    }
+
+    .nav-btn {
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 10px 12px;
+      border-radius: 14px;
+      box-shadow: 0 3px 0 var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .nav-btn.active {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+      color: var(--blue-dark);
+      box-shadow: 0 3px 0 var(--blue-dark);
+    }
+
+    .nav-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--border);
+    }
+
+    /* Inline Toast */
+    .toast {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: #1F2937;
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      z-index: 100;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Üst Oyun İstatistik Barı -->
+    <header class="top-bar">
+      <div class="brand">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <rect x="2" y="3" width="20" height="18" rx="6" fill="#58CC02"/>
+          <path d="M7.5 12.5L10.5 15.5L16.5 9" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Kelime</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill correct" title="Doğru Sayısı">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <span id="statCorrect">0</span>
+        </div>
+        <div class="stat-pill streak" title="Seri">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="#FF9600"><path d="M12 2C9.5 6 7 8.5 7 13a5 5 0 0 0 10 0c0-2.5-1.2-4.5-2.5-6-.2 1.8-1.2 2.8-2.2 3 .3-2.5-.3-5.2-0.3-8z"/></svg>
+          <span id="statStreak">0</span>
+        </div>
+        <div class="stat-pill total" title="Toplam Kelime">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          <span id="statTotal">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SEKME 1: TEST (QUIZ) -->
+    <main id="viewTest" class="view active">
+      <div class="mode-row" role="tablist" aria-label="Test Yönü">
+        <button type="button" class="mode-btn active" data-mode="en-tr">EN → TR</button>
+        <button type="button" class="mode-btn" data-mode="tr-en">TR → EN</button>
+        <button type="button" class="mode-btn" data-mode="mix">Karışık</button>
+      </div>
+
+      <!-- Aktif Soru Kartı -->
+      <div class="card" id="quizCard">
+        <div class="question-header">
+          <span class="prompt-badge" id="promptBadge">Türkçesini yaz</span>
+          <button type="button" class="speaker-btn" id="speakBtn" aria-label="İngilizce Telaffuz">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+          </button>
+        </div>
+
+        <div class="target-word" id="targetWord">-</div>
+
+        <input
+          type="text"
+          id="answerInput"
+          class="game-input"
+          placeholder="Cevabını buraya yaz..."
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+
+        <!-- Geri Bildirim Alanı -->
+        <div id="feedbackBox" class="feedback-box" role="status" aria-live="polite">
+          <div class="feedback-icon" id="feedbackIcon"></div>
+          <div class="feedback-text" id="feedbackText"></div>
+        </div>
+
+        <button type="button" id="actionBtn" class="btn-3d btn-blue">Kontrol Et</button>
+      </div>
+
+      <!-- Kelime Listesi Boşsa -->
+      <div class="card empty-card hidden" id="emptyQuizCard">
+        <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#1CB0F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="16"></line>
+          <line x1="8" y1="12" x2="16" y2="12"></line>
+        </svg>
+        <h2>Henüz kelime eklemedin</h2>
+        <p>Teste başlamak için birkaç İngilizce - Türkçe kelime eklemen yeterli!</p>
+        <button type="button" id="jumpAddBtn" class="btn-3d btn-green">Kelime Ekle</button>
+      </div>
+    </main>
+
+    <!-- SEKME 2: KELİME EKLE & LİSTE -->
+    <section id="viewWords" class="view">
+      <form class="card" id="addForm">
+        <div class="field">
+          <label class="form-label" for="inputEn">İngilizce Kelime</label>
+          <input
+            type="text"
+            id="inputEn"
+            class="game-input"
+            placeholder="ör. improve"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            required
+          />
+        </div>
+        <div class="field">
+          <label class="form-label" for="inputTr">Türkçe Karşılığı</label>
+          <input
+            type="text"
+            id="inputTr"
+            class="game-input"
+            placeholder="ör. geliştirmek"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            required
+          />
+        </div>
+        <button type="submit" class="btn-3d btn-green">Listeye Ekle</button>
+      </form>
+
+      <div class="card">
+        <div class="list-header">
+          <h3>Kelimelerim (<span id="listCount">0</span>)</h3>
+        </div>
+        <input
+          type="search"
+          id="searchInput"
+          class="game-input search-input"
+          placeholder="Listede ara..."
+        />
+        <div class="word-list" id="wordList"></div>
+      </div>
+
+      <div class="backup-row">
+        <button type="button" id="exportBtn" class="btn-3d btn-soft">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Yedekle
+        </button>
+        <button type="button" id="importBtn" class="btn-3d btn-soft">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          Yükle
+        </button>
+        <input type="file" id="importFile" accept=".json,application/json" class="hidden" />
+      </div>
+    </section>
+  </div>
+
+  <!-- Alt Navigasyon -->
+  <nav class="bottom-nav" aria-label="Ana Menü">
+    <button type="button" class="nav-btn active" data-tab="test">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+      <span>Test</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="words">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      <span>Kelime Ekle</span>
+    </button>
+  </nav>
+
+  <!-- Inline Toast Mesajı -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'kelime_oyunu_words_v1';
+      const STATS_KEY = 'kelime_oyunu_stats_v1';
+
+      const SEED_WORDS = [
+        { en: 'apple', tr: 'elma' },
+        { en: 'journey', tr: 'yolculuk' },
+        { en: 'improve', tr: 'geliştirmek' },
+        { en: 'borrow', tr: 'ödünç almak' },
+        { en: 'confident', tr: 'özgüvenli' },
+        { en: 'curious', tr: 'meraklı' }
+      ];
+
+      let words = [];
+      let stats = { correct: 0, streak: 0 };
+      let mode = 'en-tr'; // 'en-tr' | 'tr-en' | 'mix'
+      let currentWord = null;
+      let currentDir = 'en-tr';
+      let lastWordId = null;
+      let awaitingNext = false;
+
+      const el = {
+        statCorrect: document.getElementById('statCorrect'),
+        statStreak: document.getElementById('statStreak'),
+        statTotal: document.getElementById('statTotal'),
+        viewTest: document.getElementById('viewTest'),
+        viewWords: document.getElementById('viewWords'),
+        navBtns: document.querySelectorAll('.nav-btn'),
+        modeBtns: document.querySelectorAll('.mode-btn'),
+        quizCard: document.getElementById('quizCard'),
+        emptyQuizCard: document.getElementById('emptyQuizCard'),
+        jumpAddBtn: document.getElementById('jumpAddBtn'),
+        promptBadge: document.getElementById('promptBadge'),
+        speakBtn: document.getElementById('speakBtn'),
+        targetWord: document.getElementById('targetWord'),
+        answerInput: document.getElementById('answerInput'),
+        feedbackBox: document.getElementById('feedbackBox'),
+        feedbackIcon: document.getElementById('feedbackIcon'),
+        feedbackText: document.getElementById('feedbackText'),
+        actionBtn: document.getElementById('actionBtn'),
+        addForm: document.getElementById('addForm'),
+        inputEn: document.getElementById('inputEn'),
+        inputTr: document.getElementById('inputTr'),
+        listCount: document.getElementById('listCount'),
+        searchInput: document.getElementById('searchInput'),
+        wordList: document.getElementById('wordList'),
+        exportBtn: document.getElementById('exportBtn'),
+        importBtn: document.getElementById('importBtn'),
+        importFile: document.getElementById('importFile'),
+        toast: document.getElementById('toast')
+      };
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.toast.classList.remove('show'), 2000);
+      }
+
+      function normalize(text) {
+        return String(text || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR');
+      }
+
+      function loadData() {
+        try {
+          const rawWords = localStorage.getItem(STORAGE_KEY);
+          if (rawWords !== null) {
+            const parsed = JSON.parse(rawWords);
+            if (Array.isArray(parsed)) words = parsed;
+          } else {
+            words = SEED_WORDS.map(w => ({ id: uid(), en: w.en, tr: w.tr }));
+            saveWords();
+          }
+        } catch (e) {
+          words = SEED_WORDS.map(w => ({ id: uid(), en: w.en, tr: w.tr }));
+        }
+
+        try {
+          const rawStats = localStorage.getItem(STATS_KEY);
+          if (rawStats) {
+            const p = JSON.parse(rawStats);
+            if (p && typeof p.correct === 'number' && typeof p.streak === 'number') {
+              stats = p;
+            }
+          }
+        } catch (e) {}
+      }
+
+      function saveWords() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(words)); } catch (e) {}
+      }
+
+      function saveStats() {
+        try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
+      }
+
+      function updateStatsUI() {
+        el.statCorrect.textContent = stats.correct;
+        el.statStreak.textContent = stats.streak;
+        el.statTotal.textContent = words.length;
+        el.listCount.textContent = words.length;
+      }
+
+      function speakEnglish(text) {
+        if (!('speechSynthesis' in window) || !text) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'en-US';
+          u.rate = 0.92;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      function switchTab(tab) {
+        el.navBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        el.viewTest.classList.toggle('active', tab === 'test');
+        el.viewWords.classList.toggle('active', tab === 'words');
+        if (tab === 'test') {
+          if (!currentWord && words.length > 0) nextQuestion();
+          else if (words.length === 0) renderEmptyState();
+          else if (!awaitingNext) el.answerInput.focus();
+        } else {
+          renderWordList();
+        }
+      }
+
+      function renderEmptyState() {
+        el.quizCard.classList.add('hidden');
+        el.emptyQuizCard.classList.remove('hidden');
+        currentWord = null;
+      }
+
+      function nextQuestion() {
+        updateStatsUI();
+        if (words.length === 0) {
+          renderEmptyState();
+          return;
+        }
+
+        el.quizCard.classList.remove('hidden');
+        el.emptyQuizCard.classList.add('hidden');
+
+        // 2+ kelime varsa art arda aynı kelimeyi getirme
+        const pool = words.length > 1
+          ? words.filter(w => w.id !== lastWordId)
+          : words;
+        currentWord = pool[Math.floor(Math.random() * pool.length)];
+        lastWordId = currentWord.id;
+
+        currentDir = mode === 'mix'
+          ? (Math.random() < 0.5 ? 'en-tr' : 'tr-en')
+          : mode;
+
+        const isEnToTr = currentDir === 'en-tr';
+        el.promptBadge.textContent = isEnToTr ? 'Türkçesini yaz' : 'İngilizcesini yaz';
+        el.promptBadge.classList.toggle('tr-prompt', !isEnToTr);
+        el.targetWord.textContent = isEnToTr ? currentWord.en : currentWord.tr;
+        el.speakBtn.classList.toggle('hidden', !isEnToTr);
+
+        awaitingNext = false;
+        el.answerInput.value = '';
+        el.answerInput.disabled = false;
+        el.answerInput.classList.remove('correct-state', 'wrong-state');
+        el.feedbackBox.classList.remove('show', 'correct', 'wrong');
+        el.actionBtn.textContent = 'Kontrol Et';
+        el.actionBtn.className = 'btn-3d btn-blue';
+
+        setTimeout(() => {
+          if (el.viewTest.classList.contains('active')) el.answerInput.focus();
+        }, 40);
+      }
+
+      function checkAnswer() {
+        if (!currentWord) return;
+        const userRaw = el.answerInput.value;
+        const userNorm = normalize(userRaw);
+
+        if (!userNorm) {
+          showToast('Önce cevabını yaz!');
+          el.answerInput.focus();
+          return;
+        }
+
+        const expectedFull = currentDir === 'en-tr' ? currentWord.tr : currentWord.en;
+        const accepted = expectedFull
+          .split(/[,/]/)
+          .map(part => normalize(part))
+          .filter(Boolean);
+
+        const isCorrect = accepted.includes(userNorm) || normalize(expectedFull) === userNorm;
+
+        awaitingNext = true;
+        el.answerInput.disabled = true;
+
+        if (isCorrect) {
+          stats.correct += 1;
+          stats.streak += 1;
+          el.answerInput.classList.add('correct-state');
+          el.feedbackBox.className = 'feedback-box show correct';
+          el.feedbackIcon.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#46A302" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+          el.feedbackText.innerHTML = '<strong>Harika! Doğru!</strong><span>' + escapeHtml(currentWord.en) + ' = ' + escapeHtml(currentWord.tr) + '</span>';
+          el.actionBtn.textContent = 'Sonraki Kelime';
+          el.actionBtn.className = 'btn-3d btn-green';
+        } else {
+          stats.streak = 0;
+          el.answerInput.classList.add('wrong-state');
+          el.feedbackBox.className = 'feedback-box show wrong';
+          el.feedbackIcon.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EA2B2B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+          el.feedbackText.innerHTML = '<strong>Yanlış! Doğrusu: ' + escapeHtml(expectedFull) + '</strong><span>' + escapeHtml(currentWord.en) + ' = ' + escapeHtml(currentWord.tr) + '</span>';
+          el.actionBtn.textContent = 'Sonraki Kelime';
+          el.actionBtn.className = 'btn-3d btn-red';
+        }
+
+        saveStats();
+        updateStatsUI();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderWordList() {
+        updateStatsUI();
+        const q = normalize(el.searchInput.value);
+        const filtered = words.filter(w => {
+          if (!q) return true;
+          return normalize(w.en).includes(q) || normalize(w.tr).includes(q);
+        });
+
+        el.wordList.innerHTML = '';
+
+        if (filtered.length === 0) {
+          const p = document.createElement('p');
+          p.style.cssText = 'text-align:center; color:var(--text-muted); font-size:14px; font-weight:600; margin:12px 0;';
+          p.textContent = q ? 'Aramana uygun kelime bulunamadı.' : 'Listen şu an boş.';
+          el.wordList.appendChild(p);
+          return;
+        }
+
+        filtered.slice().reverse().forEach(w => {
+          const row = document.createElement('div');
+          row.className = 'word-item';
+
+          const pair = document.createElement('div');
+          pair.className = 'word-pair';
+
+          const en = document.createElement('div');
+          en.className = 'word-en';
+          en.textContent = w.en;
+
+          const tr = document.createElement('div');
+          tr.className = 'word-tr';
+          tr.textContent = w.tr;
+
+          pair.appendChild(en);
+          pair.appendChild(tr);
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'del-btn';
+          del.setAttribute('aria-label', w.en + ' kelimesini sil');
+          del.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>';
+          del.addEventListener('click', () => {
+            words = words.filter(item => item.id !== w.id);
+            if (currentWord && currentWord.id === w.id) currentWord = null;
+            saveWords();
+            renderWordList();
+            showToast('Silindi: ' + w.en);
+          });
+
+          row.appendChild(pair);
+          row.appendChild(del);
+          el.wordList.appendChild(row);
+        });
+      }
+
+      function exportBackup() {
+        try {
+          const blob = new Blob([JSON.stringify(words, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'kelime-yedek-' + new Date().toISOString().slice(0, 10) + '.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Yedek indirildi!');
+        } catch (e) {
+          showToast('Yedek oluşturulamadı.');
+        }
+      }
+
+      function importBackup(file) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed)) throw new Error('Format');
+            const valid = parsed
+              .filter(item => item && typeof item.en === 'string' && typeof item.tr === 'string')
+              .map(item => ({
+                id: item.id || uid(),
+                en: item.en.trim(),
+                tr: item.tr.trim()
+              }))
+              .filter(item => item.en && item.tr);
+
+            words = valid;
+            currentWord = null;
+            saveWords();
+            renderWordList();
+            showToast(valid.length + ' kelime yüklendi!');
+          } catch (e) {
+            showToast('Geçersiz yedek dosyası!');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // Event Listeners
+      el.navBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      el.jumpAddBtn.addEventListener('click', () => switchTab('words'));
+
+      el.modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          mode = btn.dataset.mode;
+          el.modeBtns.forEach(b => b.classList.toggle('active', b === btn));
+          nextQuestion();
+        });
+      });
+
+      el.speakBtn.addEventListener('click', () => {
+        if (currentWord) speakEnglish(currentWord.en);
+      });
+
+      el.actionBtn.addEventListener('click', () => {
+        if (awaitingNext) nextQuestion();
+        else checkAnswer();
+      });
+
+      el.answerInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (awaitingNext) nextQuestion();
+          else checkAnswer();
+        }
+      });
+
+      el.addForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const en = el.inputEn.value.trim();
+        const tr = el.inputTr.value.trim();
+        if (!en || !tr) return;
+
+        words.push({ id: uid(), en, tr });
+        saveWords();
+        el.addForm.reset();
+        el.inputEn.focus();
+        renderWordList();
+        showToast('Eklendi: ' + en);
+      });
+
+      el.searchInput.addEventListener('input', renderWordList);
+      el.exportBtn.addEventListener('click', exportBackup);
+      el.importBtn.addEventListener('click', () => el.importFile.click());
+      el.importFile.addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (f) importBackup(f);
+        e.target.value = '';
+      });
+
+      // Başlat
+      loadData();
+      updateStatsUI();
+      nextQuestion();
+    })();
+  </script>
+</body>
+</html>
